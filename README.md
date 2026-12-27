@@ -19,8 +19,8 @@ This isn't a real CAPTCHA: it doesn't check whether you're human.
 ## Run it
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 ## Where things are
