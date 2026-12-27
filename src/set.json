@@ -1,0 +1,51 @@
+[
+    {
+        "name": "Banana peel",
+        "src": "/assets/banana-peel.png",
+        "bin": "bio",
+        "correct": "A banana peel is organic waste and is typically composted or placed in organic/bio collection where available.",
+        "wrong": "Fruit peels are organic waste and belong in compost or bio collection rather than glass, paper, or standard plastics."
+    },
+    {
+        "name": "CD disk",
+        "src": "/assets/cd-disk.png",
+        "bin": "plastic",
+        "correct": "A CD is primarily polycarbonate plastic, though many municipal programs exclude optical discs from curbside recycling and use drop-off centers.",
+        "wrong": "CDs are made from polycarbonate plastic, not glass or paper, though dedicated e-waste or drop-off recycling is often preferred."
+    },
+    {
+        "name": "Glass bottle",
+        "src": "/assets/glass-bottle.png",
+        "bin": "glass",
+        "correct": "Glass bottles are widely accepted in glass recycling streams and can be melted and reformed repeatedly without quality loss.",
+        "wrong": "Glass bottles belong in glass collection or deposit-return systems, not paper, bio, or typical plastic bins."
+    },
+    {
+        "name": "Milk carton",
+        "src": "/assets/milk-carton.png",
+        "bin": "plastic",
+        "correct": "Cartons are multi-layer composites (paperboard, polyethylene, and often aluminum); acceptance varies by region, with many systems routing them to mixed/plastic-and-packaging streams or dedicated carton recycling.",
+        "wrong": "Liquid cartons are composite packaging rather than simple glass or compostable bio waste; check local carton recycling rules."
+    },
+    {
+        "name": "Pizza box",
+        "src": "/assets/pizza-box.png",
+        "bin": "paper",
+        "correct": "Clean, dry cardboard pizza boxes are generally recyclable with paper and cardboard, while heavily grease-soaked sections are often separated or landfilled.",
+        "wrong": "Unsoiled cardboard belongs in paper recycling; if a box is heavily saturated with oil, only the clean lid or unsoiled parts usually qualify."
+    },
+    {
+        "name": "Soda can",
+        "src": "/assets/soda-can.png",
+        "bin": "plastic",
+        "correct": "Beverage cans (typically aluminum or steel) are widely recycled through metal/packaging streams or deposit-return programs.",
+        "wrong": "Metal beverage cans are metal packaging, not glass or paper, and are usually collected in mixed recycling or deposit schemes."
+    },
+    {
+        "name": "Thermal receipt",
+        "src": "/assets/thermal-receipt.png",
+        "bin": "paper",
+        "correct": "Thermal receipts use heat-sensitive chemical coatings (often containing BPA/BPS) and are generally excluded from standard paper recycling in international guidelines.",
+        "wrong": "Thermal paper coatings can contaminate fiber recycling streams, so most programs direct receipts to residual/general waste rather than paper."
+    }
+]
