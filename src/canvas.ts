@@ -21,6 +21,7 @@ const CURSOR_SIZE = 32;
 const HOTSPOT = 16; // dla strzałki z czubkiem w rogu ustaw np. 4
 const START = { x: WIDTH / 2, y: 250 };
 const DROP_ANIM_DURATION = 420; // ms
+const RETURN_ANIM_DURATION = 360; // ms
 
 export const BIN_POSITIONS = {
     glass: { x: 25, y: 390 },
@@ -30,6 +31,12 @@ export const BIN_POSITIONS = {
 };
 const BIN_SIZE = { width: 100, height: 130 };
 const BINS = Object.keys(BIN_POSITIONS) as Bin[];
+
+function easeOutBack(t: number) {
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
 
 export function createCanvasGame(
     canvas: HTMLCanvasElement,
@@ -56,14 +63,28 @@ export function createCanvasGame(
     let trash = { ...START, size: 110, alpha: 1, rotation: 0 };
     let round: Question[] = [];
 
+    // Stan fizyki bujania podczas przeciągania
+    let lastPointerX = START.x;
+    let targetRotation = 0;
+
     // Stan animacji wpadania do kosza
     let dropAnim: {
         startTime: number;
         fromX: number;
         fromY: number;
         fromSize: number;
+        fromRotation: number;
         toX: number;
         toY: number;
+    } | null = null;
+
+    // Stan animacji powrotu na środek
+    let returnAnim: {
+        startTime: number;
+        fromX: number;
+        fromY: number;
+        fromSize: number;
+        fromRotation: number;
     } | null = null;
 
     // Przeglądarka rysuje kursor w rozmiarze pliku, więc zmniejszamy go sami.
@@ -211,6 +232,38 @@ export function createCanvasGame(
             );
         }
 
+        // Płynne bujanie i wygaszanie kąta podczas przeciągania
+        if (dragging) {
+            trash.rotation += (targetRotation - trash.rotation) * 0.22;
+            targetRotation *= 0.84;
+
+            if (Math.abs(targetRotation) > 0.002 || Math.abs(trash.rotation) > 0.002) {
+                requestRender();
+            } else {
+                trash.rotation = 0;
+                targetRotation = 0;
+            }
+        }
+
+        // Animacja powrotu na pozycję startową
+        if (returnAnim) {
+            const elapsed = performance.now() - returnAnim.startTime;
+            const t = Math.min(1, elapsed / RETURN_ANIM_DURATION);
+            const ease = easeOutBack(t);
+
+            trash.x = returnAnim.fromX + (START.x - returnAnim.fromX) * ease;
+            trash.y = returnAnim.fromY + (START.y - returnAnim.fromY) * ease;
+            trash.size = returnAnim.fromSize + (110 - returnAnim.fromSize) * ease;
+            trash.rotation = returnAnim.fromRotation * (1 - t);
+
+            if (t < 1) {
+                requestRender();
+            } else {
+                returnAnim = null;
+                trash = { ...START, size: 110, alpha: 1, rotation: 0 };
+            }
+        }
+
         // Aktualizacja animacji znikania / obrotu / zmniejszania
         if (dropAnim) {
             const elapsed = performance.now() - dropAnim.startTime;
@@ -220,7 +273,7 @@ export function createCanvasGame(
             trash.x = dropAnim.fromX + (dropAnim.toX - dropAnim.fromX) * ease;
             trash.y = dropAnim.fromY + (dropAnim.toY - dropAnim.fromY) * ease;
             trash.size = dropAnim.fromSize * (1 - ease * 0.85);
-            trash.rotation = ease * Math.PI * 1.5; // obrót o 270 stopni
+            trash.rotation = dropAnim.fromRotation + ease * Math.PI * 1.5; // obrót o 270 stopni
             trash.alpha = 1 - ease;
 
             if (t < 1) {
@@ -258,6 +311,8 @@ export function createCanvasGame(
 
     function loadQuestion() {
         dropAnim = null;
+        returnAnim = null;
+        targetRotation = 0;
         trash = { ...START, size: 110, alpha: 1, rotation: 0 };
         answered = false;
         hovered = chosen = null;
@@ -292,7 +347,10 @@ export function createCanvasGame(
         const p = getPointer(event);
         const half = trash.size / 2;
         if (Math.abs(p.x - trash.x) > half || Math.abs(p.y - trash.y) > half) return;
+        returnAnim = null;
         dragging = true;
+        lastPointerX = p.x;
+        targetRotation = 0;
         trash = { ...trash, size: 128 }; // lekkie powiększenie od razu po chwyceniu
         canvas.setPointerCapture(event.pointerId);
         setCursor(true);
@@ -302,7 +360,13 @@ export function createCanvasGame(
     function onPointerMove(event: PointerEvent) {
         if (!dragging) return;
         const p = getPointer(event);
-        trash = { ...p, size: 128, alpha: 1, rotation: 0 };
+        const dx = p.x - lastPointerX;
+        lastPointerX = p.x;
+
+        // Przechył zależny od prędkości poziomej (ograniczony do ok. ±20°)
+        targetRotation = Math.max(-0.35, Math.min(0.35, dx * 0.022));
+
+        trash = { ...trash, x: p.x, y: p.y, size: 128, alpha: 1 };
         hovered = getBinAt(p.x, p.y);
         requestRender();
     }
@@ -311,13 +375,21 @@ export function createCanvasGame(
         if (!dragging) return;
         dragging = false;
         hovered = null;
+        targetRotation = 0;
         setCursor(false);
 
         const p = getPointer(event);
         const bin = event.type === "pointercancel" ? null : getBinAt(p.x, p.y);
 
         if (!bin) {
-            trash = { ...START, size: 110, alpha: 1, rotation: 0 };
+            // Uruchom animację powrotu na pozycję startową
+            returnAnim = {
+                startTime: performance.now(),
+                fromX: trash.x,
+                fromY: trash.y,
+                fromSize: trash.size,
+                fromRotation: trash.rotation
+            };
         } else {
             const question = round[questionIndex];
             const correct = bin === question.bin;
@@ -331,6 +403,7 @@ export function createCanvasGame(
                 fromX: trash.x,
                 fromY: trash.y,
                 fromSize: trash.size,
+                fromRotation: trash.rotation,
                 toX: BIN_POSITIONS[bin].x + BIN_SIZE.width / 2,
                 toY: BIN_POSITIONS[bin].y + 45
             };
